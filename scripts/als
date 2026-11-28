@@ -12,7 +12,7 @@ alert      : notify when long command finishes (usage: cmd; alert)
 hp         : prompt shows only $
 sp         : prompt shows a short path
 e          : zoxide jump
-welcome    : print welcome message with fastfetch/ascii art
+welcome    : print welcome message with fastfetch
 
 === GIT ===
 pushall    : push master to all git remotes
@@ -42,7 +42,6 @@ ntc        : neovim -> terminal -> claude
 === AI ===
 ccc        : claude --continue
 ccr        : claude --resume
-codex      : codex with my profile and vim layout
 
 === MOUNTING & FILE SYSTEMS (linux) ===
 mnt             : mount with user permissions, auto-detects type (usage: mnt [-t type] <device> <path>)
