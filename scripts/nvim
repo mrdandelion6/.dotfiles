@@ -9,6 +9,11 @@ venv="$envdir/neovim"
 if [ -d "$venv" ] && [ "${VIRTUAL_ENV:-}" != "$venv" ]; then
     export VIRTUAL_ENV="$venv"
     export PATH="$(venv_bin "$venv"):$PATH"
+    # on msys2, nvim is a windows program. msys2 converts PATH for it automatically
+    # but not other variables, so give it a windows-style VIRTUAL_ENV ourselves
+    if command -v cygpath >/dev/null 2>&1; then
+        export VIRTUAL_ENV="$(cygpath -w "$VIRTUAL_ENV")"
+    fi
 fi
 
 # find the real nvim: the first one on PATH that isn't this script
