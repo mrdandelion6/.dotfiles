@@ -195,13 +195,13 @@ don't use `setx` for `PATH` , it cuts values off at 1024 characters.
 use scoop for normal cli tools , since they then work in powershell , neovim and msys2:
 
 ```powershell
-scoop install starship zoxide fd ripgrep fzf fastfetch uv neovim
+scoop install starship zoxide fd ripgrep fzf fastfetch uv neovim vim
 ```
 
 use pacman only for stuff that needs the unix layer:
 
 ```bash
-pacman -S fish tmux vim
+pacman -S fish tmux
 ```
 
 don't install the same tool both ways , you end up with two versions.
