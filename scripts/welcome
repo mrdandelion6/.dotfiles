@@ -3,13 +3,21 @@
 
 command -v fastfetch >/dev/null 2>&1 || exit 0
 
+# fastfetch turns autowrap off and on itself (ESC[?7l / ESC[?7h). windows 10's built in
+# console layer (used by nvim's terminal on msys2) doesn't understand those codes and
+# prints the l and h as text , so don't send them there
+ff=(fastfetch)
+case "$OSTYPE" in
+    msys*|cygwin*) ff+=(--disable-linewrap false) ;;
+esac
+
 # fastfetch that fits the terminal width (e.g. an nvim terminal whose number column eats
 # a few columns). the box borders and the color dot rows are fixed width , so shrink them
 # when the terminal is too narrow. full size output is unchanged in wide terminals
 fastfetch_fit() {
     local cfg=~/.config/fastfetch/config.jsonc
     if [ ! -f "$cfg" ]; then
-        fastfetch # no config linked yet, use fastfetch's default
+        "${ff[@]}" # no config linked yet, use fastfetch's default
         return
     fi
     local avail=$(( $(tput cols) - 41 )) # info column starts at 41 (logo + padding)
@@ -22,8 +30,7 @@ fastfetch_fit() {
     spaces=$(printf '%*s' $gap '')
     sed -e "s/\"──────────────────────────────\"/\"$dashes\"/" \
         -e "s/     {##/$spaces{##/g" "$cfg" > "$tmp"
-    # autowrap off so anything still too wide gets cut at the edge instead of wrapping
-    printf '\e[?7l'; fastfetch -c "$tmp"; printf '\e[?7h'
+    "${ff[@]}" -c "$tmp"
 }
 
 echo; echo
