@@ -53,7 +53,6 @@ ssh_unmount     : unmount sshfs directory (usage: ssh_unmount <name>)
 envdir          : path to python virtual environments
 uv_python_dir   : where uv installs python versions
 uv_cache_dir    : uv download cache, keep on the same drive as envdir
-NEOVIM_PATH     : path to neovim configuration
 is_arch         : true if running on Arch Linux
 is_msys         : true if running in MSYS2 on Windows
 NOFISH          : set to 1 to stay in bash instead of switching to fish (ex. NOFISH=1 bash)

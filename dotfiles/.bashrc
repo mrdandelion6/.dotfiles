@@ -117,7 +117,6 @@ command -v starship >/dev/null 2>&1 && export VIRTUAL_ENV_DISABLE_PROMPT=1
 # //==========================================//
 export EDITOR=vim
 export VISUAL=vim
-export NEOVIM_PATH="$HOME/.config/nvim"
 
 # vi key layout persists in LAYOUT_FILE (colemak / qwerty, see setc / setq).
 # the key table itself is shared with fish
