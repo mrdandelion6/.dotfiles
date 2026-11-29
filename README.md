@@ -75,11 +75,14 @@ link the scripts into `~/.local/bin`
 cp -r ~/backup_dotfiles/. ~/
 ```
 
-and if you want to ignore something from being overriden , create a file `ignore.txt` in the root of this repo and add paths to ignore , relative to `~` (no `~/` in front). for example:
+and if you want to ignore something from being overriden , create a file `ignore.txt` in the root of this repo and add paths to ignore , one per line. a path can be a file or a folder (everything inside it gets skipped) , with or without `~/` in front. for example:
 
 ```bash
-.config/wezterm/wezterm.lua
+~/.config/wezterm
+.config/fastfetch/config.jsonc
 ```
+
+`link_scripts.sh` reads the same file , matched by where the link goes (ex. `.local/bin/nvim` skips the nvim wrapper).
 
 `ignore.txt` is gitignored , so each machine can have its own.
 

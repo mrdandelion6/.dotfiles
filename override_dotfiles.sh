@@ -1,14 +1,10 @@
 #!/usr/bin/env bash
 
 DOTFILES_DIR="$HOME/.dotfiles/dotfiles"
-IGNORE_FILE="$HOME/.dotfiles/ignore.txt"
 
-# colors
-GREEN='\033[0;32m'
-BLUE='\033[0;34m'
-RED='\033[0;31m'
-YELLOW='\033[0;33m'
-RESET='\033[0m'
+# colors and ignore.txt matching
+source "$HOME/.dotfiles/lib/ignore.sh"
+load_ignore
 
 # find all files recursively in ~/.dotfiles/dotfiles
 find "$DOTFILES_DIR" -type f | while IFS= read -r dotfile; do
@@ -16,27 +12,15 @@ find "$DOTFILES_DIR" -type f | while IFS= read -r dotfile; do
   rel_path=${dotfile#"$DOTFILES_DIR"/}
   target="$HOME/$rel_path"
 
-  # check if rel_path is in ignore.txt (skipping commented lines)
-  is_ignored=0
-  if [ -f "$IGNORE_FILE" ]; then
-    while IFS= read -r ignore_pattern || [ -n "$ignore_pattern" ]; do
-      # skip empty lines and comments
-      [[ -z "$ignore_pattern" || "$ignore_pattern" =~ ^[[:space:]]*# ]] && continue
-
-      # check if rel_path matches the pattern
-      if [[ "$rel_path" == "$ignore_pattern" ]]; then
-        is_ignored=1
-        echo -e "${YELLOW}Ignoring:${RESET} $rel_path (matched pattern: $ignore_pattern)"
-        break
-      fi
-    done < "$IGNORE_FILE"
+  # skip anything listed in ignore.txt
+  if is_ignored "$rel_path"; then
+    echo -e "${YELLOW}Ignoring:${RESET} $rel_path (matched pattern: $IGNORE_MATCH)"
+    continue
   fi
 
-  # skip this file if it's in the ignore list
-  [[ $is_ignored -eq 1 ]] && continue
-
   # skip if a symlink to this dotfile already exists
-  if [ -L "$target" ] && [ "$(readlink "$target")" = "$dotfile" ]; then
+  # (-ef compares the files themselves , msys2 can spell one path two ways)
+  if [[ -L "$target" && "$target" -ef "$dotfile" ]]; then
     echo -e "${BLUE}Exists:${RESET} ~/$rel_path"
     continue
   fi
