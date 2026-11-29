@@ -1,6 +1,6 @@
 # dotfiles
 
-my dotfiles for linux (arch) and windows (msys2). does not include [my neovim config](https://github.com/mrdandelion6/faisal.nvim).
+my dotfiles for linux (arch) and windows (msys2). does not include [my neovim config](https://github.com/mrdandelion6/six.nvim).
 
 ## desc
 
@@ -217,7 +217,7 @@ don't install the same tool both ways , you end up with two versions.
   .config/fastfetch/config.jsonc
   ```
 
-- there is no `sudo` in msys2 , use `gsudo` (from scoop). quote commands with pipes or variables: `gsudo "cat /etc/hosts | grep foo"`.
+- there is no `sudo` in msys2 , so `.config/shell/aliases-msys` (only loaded on msys2) aliases `sudo` to `gsudo` (from scoop). quote commands with pipes or variables: `sudo "cat /etc/hosts | grep foo"`.
 - python venvs made by windows python use `Scripts/` instead of `bin/` , the venv scripts handle both.
 - to open msys2 inside an existing powershell window:
 

@@ -6,6 +6,7 @@ als        : list all custom commands, aliases, and variables
 src        : reload the shell config (~/.bashrc or config.fish)
 vi         : alias for vim
 svi        : sudoedit, edit a root-owned file as yourself with your own vim config
+sudo       : gsudo on msys2 (windows has no sudo)
 alert      : notify when long command finishes (usage: cmd; alert)
 
 === DISPLAY & NAVIGATION ===

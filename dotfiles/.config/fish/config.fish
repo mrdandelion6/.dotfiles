@@ -14,6 +14,7 @@ set -g fish_greeting
 # //==========================================//
 # aliases shared with bash
 test -f ~/.config/shell/aliases; and source ~/.config/shell/aliases
+test "$is_msys" = true; and test -f ~/.config/shell/aliases-msys; and source ~/.config/shell/aliases-msys
 
 alias src='source ~/.config/fish/config.fish'
 

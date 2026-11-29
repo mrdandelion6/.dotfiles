@@ -1,0 +1,7 @@
+# aliases for msys2 on windows only. bash and fish source this after
+# ~/.config/shell/aliases , and only when $is_msys is true. same plain
+# alias name='command' form as that file
+
+# windows has no sudo , gsudo (from scoop) elevates instead. quote commands that
+# use pipes or variables so the elevated shell runs them: sudo "cat /etc/hosts | grep foo"
+alias sudo='gsudo'

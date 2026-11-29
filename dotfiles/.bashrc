@@ -213,6 +213,7 @@ shopt -s globstar
 
 # aliases shared with fish
 [ -f ~/.config/shell/aliases ] && source ~/.config/shell/aliases
+$is_msys && [ -f ~/.config/shell/aliases-msys ] && source ~/.config/shell/aliases-msys
 
 alias src='source ~/.bashrc'
 
