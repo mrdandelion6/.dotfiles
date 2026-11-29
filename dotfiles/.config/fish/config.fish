@@ -38,7 +38,19 @@ set -q NVIM; and notify_nvim
 function fish_mode_prompt
 end
 
-type -q starship; and starship init fish | source
+# no window title in nvim's terminal on msys2. windows 10's old console layer (which nvim
+# uses there) prints the \ that ends the title code as text. the prompt markers and
+# terminal queries that do the same are turned off where .bashrc starts fish
+if set -q NVIM; and test "$is_msys" = true
+    function fish_title
+    end
+end
+
+# on msys2 starship is a windows program and writes its own path into the init as
+# 'D:\...\starship.exe' , which fish can't run , so swap that for plain starship
+if type -q starship
+    starship init fish --print-full-init | string replace -a -r "'[A-Za-z]:[^']*starship\.exe'" starship | source
+end
 
 # zoxide, as e
 type -q zoxide; and zoxide init fish --cmd e | source

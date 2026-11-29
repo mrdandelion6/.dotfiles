@@ -168,6 +168,12 @@ _parent=${_parent##*/}
 if [[ -z ${NOFISH-} && $_parent != fish && $_parent != fish.exe ]] \
     && command -v fish >/dev/null 2>&1; then
 unset _parent
+# nvim's terminal on windows 10 goes through windows' old built in console layer , which
+# doesn't understand the prompt markers (OSC 133) and terminal queries fish sends. it
+# prints their trailing \ as text (\\\$ prompt) , so turn those two features off there
+if $is_msys && [[ -n ${NVIM-} ]]; then
+    exec fish --features=no-mark-prompt,no-query-term
+fi
 exec fish
 fi
 unset _parent
