@@ -1,6 +1,6 @@
 # short path prompt: "[…/a/b] $ ", like the old shorten_path. switch with sp, back with hp
 add_newline = false
-format = '$python$directory[\$ ](cyan)'
+format = '$python$directory$character'
 
 [python]
 format = '[(\($virtualenv\) )]($style)'
@@ -13,3 +13,14 @@ detect_folders = []
 format = '\[$path\] '
 truncation_length = 2
 truncation_symbol = '…/'
+
+# the $ itself. bold red in vi normal mode , cyan otherwise.
+# the vi modes only work in fish , starship can't see bash's vi mode
+[character]
+format = '$symbol '
+success_symbol = '[\$](cyan)'
+error_symbol = '[\$](cyan)'
+vimcmd_symbol = '[\$](bold red)'
+vimcmd_visual_symbol = '[\$](bold red)'
+vimcmd_replace_symbol = '[\$](cyan)'
+vimcmd_replace_one_symbol = '[\$](cyan)'

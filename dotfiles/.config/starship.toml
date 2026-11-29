@@ -1,7 +1,7 @@
 # default prompt: just "$ " in cyan, with "(venv) " in front when one is active.
 # this is what the old hide_path did. the sp alias switches to starship-path.toml, hp back here
 add_newline = false
-format = '$python[\$ ](cyan)'
+format = '$python$character'
 
 [python]
 # only show the active venv's name. no detect files, so it only appears when a venv is on
@@ -10,3 +10,14 @@ style = 'white'
 detect_extensions = []
 detect_files = []
 detect_folders = []
+
+# the $ itself. bold red in vi normal mode , cyan otherwise.
+# the vi modes only work in fish , starship can't see bash's vi mode
+[character]
+format = '$symbol '
+success_symbol = '[\$](cyan)'
+error_symbol = '[\$](cyan)'
+vimcmd_symbol = '[\$](bold red)'
+vimcmd_visual_symbol = '[\$](bold red)'
+vimcmd_replace_symbol = '[\$](cyan)'
+vimcmd_replace_one_symbol = '[\$](cyan)'
