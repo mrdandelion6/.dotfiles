@@ -23,10 +23,11 @@ esac
 #
 # //============ configure device ============//
 # //==========================================//
-# default configs
-envdir=$HOME/.envs
-uv_python_dir=$HOME/.local/share/uv/python # uv's default
-uv_cache_dir=$HOME/.cache/uv # uv's default
+# default configs , only used when nothing set them already. on windows set them once
+# with setx (see the winfiles readme) , on linux in ~/.bash_vars below
+: "${envdir:=$HOME/.envs}"
+: "${uv_python_dir:=$HOME/.local/share/uv/python}" # uv's default
+: "${uv_cache_dir:=$HOME/.cache/uv}" # uv's default
 
 # load local variables
 if [ -f ~/.bash_vars ]; then

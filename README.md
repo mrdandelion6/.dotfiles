@@ -131,6 +131,8 @@ the key remaps themselves are in `.config/shell/vi-keys`. each row is `layout ke
 
 if you want to have local variables to store differing file paths across devices , then create and edit the file `~/.bash_vars`. everything in it gets exported , so fish and the scripts see it too.
 
+`envdir` , `uv_python_dir` and `uv_cache_dir` default to `~/.envs` and uv's own folders , but only if nothing set them already. on windows set them once with `setx` instead (see the [winfiles readme](https://github.com/mrdandelion6/.winfiles#environment-variables)) , so powershell and msys2 share them.
+
 here is a sample:
 
 ```bash
