@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 
-DOTFILES_DIR="$HOME/.dotfiles/dotfiles"
+DOTFILES_DIR="$HOME/.dotfiles/dotfiles/home"
 
 # colors and ignore.txt matching
-source "$HOME/.dotfiles/lib/ignore.sh"
+source "$HOME/.dotfiles/dotfiles/lib/ignore.sh"
 load_ignore
 
-# find all files recursively in ~/.dotfiles/dotfiles
+# find all files recursively in ~/.dotfiles/dotfiles/home
 find "$DOTFILES_DIR" -type f | while IFS= read -r dotfile; do
-  # get the relative path from ~/.dotfiles/dotfiles
+  # get the relative path from ~/.dotfiles/dotfiles/home
   rel_path=${dotfile#"$DOTFILES_DIR"/}
   target="$HOME/$rel_path"
 

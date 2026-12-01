@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bootstrap.sh: install the day to day tools from packages.md
+# bootstrap.sh: install the day to day tools from docs/packages.md
 # supports: arch (yay , builds yay from the aur if it's missing) and ubuntu/debian (apt)
 # run it as your normal user , it calls sudo itself
 #
@@ -8,7 +8,7 @@
 set -euo pipefail
 
 DOTFILES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-source "$DOTFILES_DIR/lib/ignore.sh" # just for the colors
+source "$DOTFILES_DIR/dotfiles/lib/ignore.sh" # just for the colors
 
 info() { echo -e "${BLUE}::${RESET} $*"; }
 success() { echo -e "${GREEN}::${RESET} $*"; }
@@ -21,8 +21,8 @@ note() { NOTES+=("$*"); }
 # ============================================================
 #  PACKAGES
 # ============================================================
-# keep these in sync with the day to day list in packages.md. the tools for
-# specific scripts (uv , pv , sshfs , p4) are left out on purpose , see packages.md
+# keep these in sync with the day to day list in docs/packages.md. the tools for
+# specific scripts (uv , pv , sshfs , p4) are left out on purpose , see docs/packages.md
 ARCH_DAILY=(
   fish tmux                                   # shell
   gvim neovim                                 # edit
@@ -182,7 +182,7 @@ main() {
   echo -e "${GREEN}   done!                                ${RESET}"
   echo -e "${GREEN}========================================${RESET}"
   echo ""
-  echo "next steps: run ./override_dotfiles.sh and ./link_scripts.sh if you haven't (see README.md)"
+  echo "next steps: run run/override_dotfiles.sh and run/link_scripts.sh if you haven't (see README.md)"
   echo ""
 }
 

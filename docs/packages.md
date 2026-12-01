@@ -40,7 +40,7 @@ yay -S wl-clipboard
 
 ## tools for specific scripts
 
-some scripts in `scripts/` are small helpers on top of a tool , not things that need the tool to work. the venv scripts are shortcuts for `uv` , the `p4_` scripts are shortcuts for perforce. if you don't use the tool , you don't need the scripts either , so `bootstrap.sh` doesn't install these. get one only if you want the scripts that go with it. without it , those scripts just fail with "command not found".
+some scripts in `dotfiles/scripts/` are small helpers on top of a tool , not things that need the tool to work. the venv scripts are shortcuts for `uv` , the `p4_` scripts are shortcuts for perforce. if you don't use the tool , you don't need the scripts either , so `bootstrap.sh` doesn't install these. get one only if you want the scripts that go with it. without it , those scripts just fail with "command not found".
 
 ```bash
 # mkvenv , upvenv , rmvenv and the other venv scripts are built on uv

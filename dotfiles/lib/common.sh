@@ -1,5 +1,5 @@
 # shared helpers for the scripts in scripts/. this file is sourced by them, never run.
-# it lives outside scripts/ so link_scripts.sh doesn't link it into ~/.local/bin
+# it lives outside scripts/ so run/link_scripts.sh doesn't link it into ~/.local/bin
 #
 # scripts load it with:
 #   source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"

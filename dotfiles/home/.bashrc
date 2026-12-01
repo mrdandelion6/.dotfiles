@@ -6,7 +6,7 @@
 #   part 2: bash-only interactive setup, only reached when staying in bash
 #
 # shared with fish:
-#   ~/.local/bin              commands, from ~/.dotfiles/scripts (link_scripts.sh)
+#   ~/.local/bin              commands, from ~/.dotfiles/dotfiles/scripts (run/link_scripts.sh)
 #   ~/.config/shell/aliases   aliases
 #   ~/.config/shell/vi-keys   vi key layout table
 #   ~/.config/starship.toml   prompt
@@ -71,7 +71,7 @@ remove_path_duplicates() {
 # bin
 export PATH=/usr/bin:$PATH
 
-# local stuff (also where the scripts from ~/.dotfiles/scripts get linked)
+# local stuff (also where the scripts from ~/.dotfiles/dotfiles/scripts get linked)
 export PATH=$HOME/.local/bin:$PATH
 
 # nvm. only node's PATH carries over to fish, the nvm command itself is bash-only

@@ -1,8 +1,8 @@
 mkdir -p ~/backup_dotfiles
 
-find ~/.dotfiles/dotfiles -type f | while read -r dotfile; do
-  # get the relative path from ~/.dotfiles/dotfiles
-  rel_path=${dotfile#~/.dotfiles/dotfiles/}
+find ~/.dotfiles/dotfiles/home -type f | while read -r dotfile; do
+  # get the relative path from ~/.dotfiles/dotfiles/home
+  rel_path=${dotfile#~/.dotfiles/dotfiles/home/}
 
   # check if the corresponding file exists in home directory
   if [ -f "$HOME/$rel_path" ]; then

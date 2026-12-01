@@ -1,4 +1,4 @@
-# shared by override_dotfiles.sh and link_scripts.sh: colors and ignore.txt matching.
+# shared by run/override_dotfiles.sh , run/link_scripts.sh and bootstrap.sh: colors and ignore.txt matching.
 # source it , then call load_ignore once and is_ignored <path relative to ~> per file
 
 GREEN='\033[0;32m'
