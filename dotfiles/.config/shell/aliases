@@ -9,8 +9,8 @@ alias egrep='egrep --color=auto'
 alias vi='vim'
 alias svi='sudoedit' # edit a root-owned file as yourself, with your own vim config
 
-alias ccc='claude -c' # claude code continue
-alias ccr='claude -r' # claude code resume
+alias cc='claude -c' # claude continue (shadows the c compiler name when typed , make and other tools still find the real cc)
+alias cr='claude -r' # claude resume
 
 # prompt modes (starship). hp: just "$ ". sp: short path, "[…/a/b] $ "
 alias hp='export STARSHIP_CONFIG=$HOME/.config/starship.toml; clear'

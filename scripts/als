@@ -40,8 +40,8 @@ nt         : neovim -> terminal. one script, the name says what to launch:
              names: nt ntc ntcc ntcr tn tnt tntc tntcc tntcr
 
 === AI ===
-ccc        : claude --continue
-ccr        : claude --resume
+cc         : claude --continue
+cr         : claude --resume
 
 === MOUNTING & FILE SYSTEMS (linux) ===
 mnt             : mount with user permissions, auto-detects type (usage: mnt [-t type] <device> <path>)
