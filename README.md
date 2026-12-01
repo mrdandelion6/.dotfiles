@@ -36,6 +36,7 @@ to stay in bash for one session , run `NOFISH=1 bash`. typing `bash` from inside
 ### adding something new
 
 - if it just *does* something (prints , creates files , runs programs) , make it a script in `scripts/` with `#!/usr/bin/env bash` at the top , then run `./link_scripts.sh`. both shells get it.
+- one script can answer to several names: add a `# links: a b c` line and `link_scripts.sh` links each name to it. the script checks `basename "$0"` to see which name ran (see `scripts/nt` , which is `nt` , `ntcc` , `tntcr` , ...).
 - if it has to *change the shell* (`cd` , activating a venv , setting a variable in the current shell , key binds) , it has to be a function in both `.bashrc` part 2 and `config.fish`. keep these small and put the real logic in a script (see how `actvenv` uses `venvpath`).
 - if it's a short alias , put it in `.config/shell/aliases`.
 - if it's an environment variable , `export` it in `.bashrc` part 1.

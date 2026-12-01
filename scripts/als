@@ -34,11 +34,10 @@ setc       : set vim keybindings to colemak layout
 setq       : set vim keybindings to qwerty layout
 set_vim    : apply vim mode, key layout, and clipboard bindings
 nvim       : launch neovim with its venv
-tn         : tmux -> neovim
-tnt        : tmux -> neovim -> terminal
-tntc       : tmux -> neovim -> terminal -> claude
-nt         : neovim -> terminal
-ntc        : neovim -> terminal -> claude
+nt         : neovim -> terminal. one script, the name says what to launch:
+             t (first) = tmux, n = neovim, t = :terminal, c = claude,
+             c/r after c = claude --continue/--resume
+             names: nt ntc ntcc ntcr tn tnt tntc tntcc tntcr
 
 === AI ===
 ccc        : claude --continue

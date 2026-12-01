@@ -1,4 +1,39 @@
 #!/usr/bin/env bash
-# nt: neovim -> terminal
-# launch shortcuts: t = tmux, n = neovim, t (after n) = :term, c = claude
-exec nvim -c 'terminal' -c 'startinsert' "$@"
+# nt and friends: one script , the name you call it by says what to launch.
+# read the name left to right:
+#   t          (first)    tmux
+#   n                     neovim
+#   t          (after n)  :terminal inside neovim
+#   c                     claude in that terminal (quitting claude leaves you in the terminal)
+#   c / r      (after c)  claude --continue / claude --resume
+# ex. tntcr = tmux -> neovim -> terminal -> claude --resume
+# extra args go to neovim (ex. ntc notes.md)
+#
+# link_scripts.sh also links these names to this file:
+# links: ntc ntcc ntcr tn tnt tntc tntcc tntcr
+
+name=$(basename -- "$0")
+
+case $name in
+    t?*)
+        # tmux in front: type the rest of the name into a tmux shell
+        source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
+        rest=${name#t}
+        [ "$rest" = n ] && rest=nvim
+        tmux_run "$rest $*"
+        exit
+        ;;
+    nt)   exec nvim -c 'terminal' -c 'startinsert' "$@" ;;
+    ntc)  cmd='claude' ;;
+    ntcc) cmd='claude --continue' ;;
+    ntcr) cmd='claude --resume' ;;
+    *)
+        echo "error: nt doesn't know how to launch '$name'" >&2
+        exit 1
+        ;;
+esac
+
+# open a terminal and type cmd into it , so the shell stays when claude quits
+exec nvim -c 'terminal' \
+     -c "call chansend(b:terminal_job_id, \"$cmd\\r\")" \
+     -c 'startinsert' "$@"

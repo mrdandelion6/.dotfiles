@@ -41,6 +41,52 @@ confirm_override() {
   done
 }
 
+# link one name in BIN_DIR to a script
+link_one() {
+  local script=$1 link_name=$2
+  local target="$BIN_DIR/$link_name"
+  local rel_target=${target#"$HOME"/}
+
+  # skip anything listed in ignore.txt
+  if is_ignored "$rel_target"; then
+    echo -e "${YELLOW}Ignoring:${RESET} $rel_target (matched pattern: $IGNORE_MATCH)"
+    return 0
+  fi
+
+  # skip if a symlink to this script already exists
+  # (-ef compares the files themselves , msys2 can spell one path two ways)
+  if [[ -L "$target" && "$target" -ef "$script" ]]; then
+    echo -e "${BLUE}Exists:${RESET} ~/$rel_target"
+    return 0
+  fi
+
+  if [[ -L "$target" && ! -e "$target" ]]; then
+    # broken link (ex. the script it pointed at was removed) , nothing to lose
+    rm -f -- "$target"
+  elif [[ -e "$target" || -L "$target" ]]; then
+    if [[ -d "$target" && ! -L "$target" ]]; then
+      echo -e "${RED}Error:${RESET} ~/$rel_target is a directory , skipping" >&2
+      return 0
+    fi
+
+    if ! confirm_override "$target"; then
+      echo -e "${YELLOW}Skipped:${RESET} ~/$rel_target"
+      return 0
+    fi
+
+    if ! rm -f -- "$target"; then
+      echo -e "${RED}Error:${RESET} could not remove ~/$rel_target" >&2
+      return 0
+    fi
+  fi
+
+  if ln -s -- "$script" "$target"; then
+    echo -e "${GREEN}Linked:${RESET} $script -> ~/$rel_target"
+  else
+    echo -e "${RED}Error:${RESET} failed to link $script -> ~/$rel_target" >&2
+  fi
+}
+
 found=0
 
 while IFS= read -r -d '' script; do
@@ -54,49 +100,17 @@ while IFS= read -r -d '' script; do
     continue
   fi
 
-  target="$BIN_DIR/$link_name"
-  rel_target=${target#"$HOME"/}
-
-  # skip anything listed in ignore.txt
-  if is_ignored "$rel_target"; then
-    echo -e "${YELLOW}Ignoring:${RESET} $rel_target (matched pattern: $IGNORE_MATCH)"
-    continue
-  fi
-
-  # skip if a symlink to this script already exists
-  # (-ef compares the files themselves , msys2 can spell one path two ways)
-  if [[ -L "$target" && "$target" -ef "$script" ]]; then
-    echo -e "${BLUE}Exists:${RESET} ~/$rel_target"
-    continue
-  fi
-
-  if [[ -e "$target" || -L "$target" ]]; then
-    if [[ -d "$target" && ! -L "$target" ]]; then
-      echo -e "${RED}Error:${RESET} ~/$rel_target is a directory , skipping" >&2
-      continue
-    fi
-
-    if ! confirm_override "$target"; then
-      echo -e "${YELLOW}Skipped:${RESET} ~/$rel_target"
-      continue
-    fi
-
-    if ! rm -f -- "$target"; then
-      echo -e "${RED}Error:${RESET} could not remove ~/$rel_target" >&2
-      continue
-    fi
-  fi
-
-  if ln -s -- "$script" "$target"; then
-    echo -e "${GREEN}Linked:${RESET} $script -> ~/$rel_target"
-  else
-    echo -e "${RED}Error:${RESET} failed to link $script -> ~/$rel_target" >&2
-    continue
-  fi
-
   if [[ ! -x "$script" ]]; then
     echo -e "${YELLOW}Warning:${RESET} source is not executable: $script"
   fi
+
+  # a script can go by more names with a "# links: a b c" line ,
+  # it then checks basename "$0" to know which one was run (see scripts/nt)
+  extra=$(sed -n 's/^# links:[[:space:]]*//p' "$script" | tr -d '')
+
+  for name in $link_name $extra; do
+    link_one "$script" "$name"
+  done
 done < <(find "$SCRIPTS_DIR" -type f -print0 | sort -z)
 
 if [[ "$found" -eq 0 ]]; then
