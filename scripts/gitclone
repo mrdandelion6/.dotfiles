@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# gitclone: clone a github repo by owner/repo , over ssh first , then https
+# usage: gitclone [-l|--login] <owner/repo> [dir] [other git clone args]
+#   gitclone mrdandelion6/.claude
+#   gitclone mrdandelion6/.claude claude-config --depth 1
+#   gitclone -l someone/private-repo    # allow password / passphrase / login prompts
+# a full url (https://... or git@...) is cloned as is
+#
+# without --login nothing prompts , so a wrong name fails right away instead of asking
+# for a github username. --login has to come before the repo (after it , -l is git's --local)
+
+source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
+
+usage="usage: gitclone [-l|--login] <owner/repo> [dir] [git clone args]"
+
+login=0
+case ${1:-} in
+    -l | --login) login=1; shift ;;
+    -h | --help) echo "$usage"; exit 0 ;;
+esac
+
+[ $# -ge 1 ] || die "$usage"
+repo=$1
+shift
+
+case $repo in
+    *://* | *@*:*)
+        exec git clone "$repo" "$@"
+        ;;
+    -*) die "$usage" ;;
+    */*) ;;
+    *) die "give owner/repo (ex. mrdandelion6/.claude), got '$repo'" ;;
+esac
+
+repo=${repo%.git}
+repo=${repo%/}
+
+# don't hang on a dead connection , and trust github's host key the first time.
+# only when no ssh command is configured already , so that one still wins
+ssh_opts='-o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new'
+if [ "$login" = 0 ]; then
+    ssh_opts="$ssh_opts -o BatchMode=yes" # no key passphrase prompt
+    export GIT_TERMINAL_PROMPT=0          # no username / password prompt
+    export GCM_INTERACTIVE=never          # no git credential manager login window
+fi
+if [ -z "${GIT_SSH_COMMAND:-}" ] && [ -z "$(git config core.sshCommand)" ]; then
+    export GIT_SSH_COMMAND="ssh $ssh_opts"
+fi
+
+# where git will put it: [dir] right after the repo , else the repo's name
+dest=${1:-}
+case $dest in "" | -*) dest=${repo##*/} ;; esac
+if [ -e "$dest" ] && [ -n "$(ls -A "$dest" 2>/dev/null)" ]; then
+    die "'$dest' already exists and isn't empty. give another folder: gitclone $repo <dir>"
+fi
+
+# ask github first (ls-remote) , so a clone that fails for another reason
+# isn't mistaken for a missing repo
+ssh_url="git@github.com:$repo.git"
+https_url="https://github.com/$repo.git"
+if git ls-remote "$ssh_url" HEAD >/dev/null 2>&1; then
+    echo "cloning $repo over ssh..."
+    exec git clone "$ssh_url" "$@"
+fi
+echo "ssh can't reach $repo , trying https..." >&2
+if git ls-remote "$https_url" HEAD >/dev/null 2>&1; then
+    exec git clone "$https_url" "$@"
+fi
+
+if [ "$login" = 0 ]; then
+    die "could not find $repo: it doesn't exist , or it's private and you're not logged in.
+       if it's private , run: gitclone --login $repo   (lets git ask for your login)"
+fi
+die "could not find $repo over ssh or https (check the name , and that you have access)"

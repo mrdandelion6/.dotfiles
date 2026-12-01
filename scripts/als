@@ -18,6 +18,7 @@ welcome    : print welcome message with fastfetch
 === GIT ===
 pushall    : push master to all git remotes
 pullall    : pull master from all git remotes
+gitclone   : clone a github repo by owner/repo, ssh first then https (usage: gitclone [-l|--login] <owner/repo> [dir])
 
 === PYTHON ENVIRONMENT ===
 invenv     : check if in virtual environment
