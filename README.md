@@ -119,9 +119,9 @@ it works on arch (with `yay`) and ubuntu/debian (with `apt`). see [docs/packages
 
 ## vim layout
 
-`setc` switches to colemak-dh and `setq` back to qwerty. the choice is saved in `~/.config/editor/layout` , and everything reads that one file: the vi motions in bash and fish , and `.vimrc`. it doesn't depend on neovim.
+`setc` switches to colemak-dh and `setq` back to qwerty. the choice is saved in `~/.config/editor/layout` , and everything with vim motions reads that one file: the vi motions in bash and fish , `.vimrc` , and even my [nvim config](https://github.com/mrdandelion6/six.nvim).
 
-the key remaps themselves are in `.config/shell/vi-keys`. each row is `layout key readline-function fish-function` , and a `-` means that shell has no equivalent so the key is left alone.
+the key remaps themselves (for only bash and fish) are in `.config/shell/vi-keys`. each row is `layout key readline-function fish-function` , and a `-` means that shell has no equivalent so the key is left alone.
 
 ## local variables
 
