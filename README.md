@@ -12,15 +12,15 @@ you can back up and remove any dotfiles in `~` that are also in this repo. then 
 
 my login shell is bash , but interactive sessions run fish. `.bashrc` sets up the environment , then hands over to fish. so the config is split by what each piece needs:
 
-| what                                                                      | where                                                  | why                                                                           |
-| ------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| environment (`PATH` , `envdir` , uv , `EDITOR` , ...)                     | `.bashrc` part 1 , all exported                        | fish inherits exported variables from bash , so this is written once          |
-| commands (`mkvenv` , `welcome` , `tn` , ...)                              | `scripts/` , linked into `~/.local/bin`                | a script runs in its own bash process , so fish and bash can both call it     |
-| helpers for the scripts                                                   | `lib/common.sh`                                        | sourced by scripts , not linked                                               |
-| aliases                                                                   | `.config/shell/aliases`                                | both shells source it. only use the plain `alias name='command'` form         |
-| vi key layout                                                             | `.config/shell/vi-keys`                                | one colemak / qwerty table , each shell binds what it can                     |
-| prompt                                                                    | `.config/starship.toml` , `.config/starship-path.toml` | starship works in both shells                                                 |
-| things that change the shell itself (`actvenv` , vi mode , `src` , hooks) | `.bashrc` part 2 and `.config/fish/config.fish`        | these have to run inside the shell , so each shell gets its own short version |
+| what                                                             | where                                                  | why                                                                           |
+| ---------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| environment (`PATH` , `envdir` , uv , `EDITOR` , ...)            | `.bashrc` part 1 , all exported                        | fish inherits exported variables from bash , so this is written once          |
+| commands (`mkvenv` , `welcome` , `tn` , ...)                     | `scripts/` , linked into `~/.local/bin`                | a script runs in its own bash process , so fish and bash can both call it     |
+| helpers for the scripts                                          | `lib/common.sh`                                        | sourced by scripts , not linked                                               |
+| aliases                                                          | `.config/shell/aliases`                                | both shells source it. only use the plain `alias name='command'` form         |
+| vi key layout                                                    | `.config/shell/vi-keys`                                | one colemak / qwerty table , each shell binds what it can                     |
+| prompt                                                           | `.config/starship.toml` , `.config/starship-path.toml` | starship works in both shells                                                 |
+| things that change the shell itself (`actvenv` , vi mode , etc.) | `.bashrc` part 2 and `.config/fish/config.fish`        | these have to run inside the shell , so each shell gets its own short version |
 
 startup goes like this:
 
@@ -85,40 +85,15 @@ and if you want to ignore something from being overriden , create a file `ignore
 
 `ignore.txt` is gitignored , so each machine can have its own.
 
-## .bashrc deps
+## packages
 
-no deps are strictly required to use this `.bashrc` , unless you want to invoke custom commands.
+nothing is strictly required , but to get the tools i use day to day , run:
 
 ```bash
-# useful
-pacman -S gvim inetutils pv # vim-gtk3 instead of gvim for apt
-
-# cool
-yay -S fastfetch
-
-# for python mkvenv utilities
-pacman -S uv
-
-# interactive shell (.bashrc hands over to fish) and the prompt both shells share
-pacman -S fish starship
-
-# for zoxide (the e command)
-pacman -S zoxide
-
-# for remote mounting
-pacman -S sshfs fusermount
-
-# for wezterm
-pacman -S ttf-3270-nerd
-
-# if using arch wayland
-pacman -S yay wl-clipboard
-
-# if using ubuntu instead
-sudo apt install xclip
+~/.dotfiles/bootstrap.sh
 ```
 
-without fish , `.bashrc` just stays in bash. without starship , the prompt falls back to a plain `$ `.
+it works on arch (with `yay`) and ubuntu/debian (with `apt`). see [packages.md](packages.md) for what it installs , and for the tools some scripts are built on (`uv` , `pv` , `sshfs` , `p4`) that it leaves for you to install if you want them.
 
 ## vim layout
 
@@ -135,8 +110,6 @@ if you want to have local variables to store differing file paths across devices
 here is a sample:
 
 ```bash
-fall_courses="/mnt/hdd2/study/bsc/y4/fall_courses"
-fall_taships="/mnt/hdd2/study/bsc/other/ta-ship/2025-2026/fall_taships"
 envdir="/mnt/hdd1/.envs/arch"
 uv_python_dir="/mnt/hdd1/.envs/arch/.python"
 uv_cache_dir="/mnt/hdd1/.envs/arch/.cache/uv"
@@ -147,10 +120,6 @@ for other machine specific setup , use `~/.bash_local`. it's sourced at the end 
 ```bash
 export PATH="$HOME/some/tool/bin:$PATH"
 ```
-
-## more tools i use
-
-to see a list of some tools i use for terminal and dev , see [tools.md](tools.md)
 
 ## windows
 
