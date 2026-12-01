@@ -5,6 +5,8 @@ alias ls='ls --color=auto'
 alias grep='grep --color=auto'
 alias fgrep='fgrep --color=auto'
 alias egrep='egrep --color=auto'
+alias ll='command ll' # the ll script in ~/.local/bin. fish has its own built in ll function (ls -lh) , this makes fish use the script too
+alias l='eza --icons=auto --group-directories-first' # short listing , names only
 
 alias vi='vim'
 alias svi='sudoedit' # edit a root-owned file as yourself, with your own vim config

@@ -61,7 +61,7 @@ type -q zoxide; and zoxide init fish --cmd e | source
 # //================== vim ===================//
 # //==========================================//
 function set_vim --description 'apply the vi key layout and clipboard bindings'
-    # vi normal-mode remaps from the shared $VI_KEYS_FILE, for the layout in $LAYOUT_FILE.
+    # vi normal , visual and operator mode remaps from the shared $VI_KEYS_FILE, for the layout in $LAYOUT_FILE.
     # these are user bindings on top of fish's vi presets, so erasing one brings the
     # preset back
     if test -f "$VI_KEYS_FILE"
@@ -74,6 +74,8 @@ function set_vim --description 'apply the vi key layout and clipboard bindings'
         for row in $rows
             set -l f (string split ' ' -- $row)
             bind -M default -e $f[2] 2>/dev/null
+            bind -M visual -e $f[2] 2>/dev/null
+            bind -M operator -e $f[2] 2>/dev/null
         end
 
         set -l layout
@@ -84,11 +86,37 @@ function set_vim --description 'apply the vi key layout and clipboard bindings'
             test "$f[1]" = "$layout"; or continue
             switch $f[4]
                 case -
-                    continue # no fish equivalent
+                    # no fish equivalent in normal mode
                 case 'mode:*'
                     bind -M default -m (string replace 'mode:' '' -- $f[4]) $f[2] repaint-mode
                 case '*'
                     bind -M default $f[2] (string split ',' -- $f[4])
+            end
+            # visual mode column
+            if set -q f[5]; and test "$f[5]" != -
+                bind -M visual $f[2] (string split ',' -- $f[5])
+            end
+            # operator mode column (the motion after d , c or y)
+            if set -q f[6]; and test "$f[6]" != -
+                bind -M operator $f[2] "fish_vi_exec_motion $f[6]"
+            end
+        end
+
+        # text objects after d , c and y (diw , ci\" , yib , ...). fish's presets use i for
+        # inner. on colemak i is a movement key (di deletes right) , so the presets are
+        # taken out and copied to l instead , like in nvim. on qwerty the presets come back.
+        # these are whole sequences in normal mode , not operator mode motions.
+        # the presets are saved once , since they're erased while on colemak
+        set -q __vi_inner_objects
+        or set -g __vi_inner_objects (bind --preset -M default | string match -r '^bind --preset (?:-m \S+ )?[dcy],i(?:,\S+)? .*')
+        for line in $__vi_inner_objects
+            set -l key (string replace -r '^bind --preset (?:-m \S+ )?([dcy],i(?:,\S+)?) .*' '$1' -- $line)
+            bind -M default -e (string replace ',i' ',l' -- $key) 2>/dev/null
+            if test "$layout" = colemak
+                bind --preset -M default -e $key 2>/dev/null
+                eval (string replace -r '^bind --preset ((?:-m \S+ )?[dcy]),i' 'bind $1,l' -- $line)
+            else
+                eval $line
             end
         end
     end
@@ -115,7 +143,13 @@ end
 function fish_user_key_bindings
     set_vim
 end
-set -g fish_key_bindings fish_vi_key_bindings
+if test "$__fish_active_key_bindings" = fish_vi_key_bindings
+    # re-sourced (src): fish only reloads the binds when fish_key_bindings changes ,
+    # and it's already set , so apply ours directly
+    set_vim
+else
+    set -g fish_key_bindings fish_vi_key_bindings
+end
 # //==========================================//
 # //==========================================//
 #
