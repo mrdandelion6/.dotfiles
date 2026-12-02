@@ -241,17 +241,9 @@ fi
 #
 # //================= prompt =================//
 # //==========================================//
-_notify_nvim_hook() {
-    # runs before every prompt. calls notify_nvim only when the directory changed and
-    # we're inside neovim, so normal prompts just cost one string comparison
-    local status=$?
-    if [[ $PWD != "${_last_pwd-}" ]]; then
-        _last_pwd=$PWD
-        [[ -n ${NVIM-} ]] && notify_nvim
-    fi
-    return $status
-}
-PROMPT_COMMAND="_notify_nvim_hook${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
+# inside a neovim :terminal: tell neovim the directory, claude wrapper. the file lives in my
+# nvim config (six.nvim, shell/nvim.bash), which links it here. does nothing outside neovim
+[ -f ~/.config/shell/nvim.bash ] && . ~/.config/shell/nvim.bash
 
 if command -v starship >/dev/null 2>&1; then
     eval "$(starship init bash)"

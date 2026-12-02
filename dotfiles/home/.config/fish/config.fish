@@ -29,11 +29,9 @@ end
 #
 # //================= prompt =================//
 # //==========================================//
-function _notify_nvim_hook --on-variable PWD --description 'tell neovim our directory when it changes'
-    set -q NVIM; and notify_nvim
-end
-# once at startup, like the first prompt does in bash
-set -q NVIM; and notify_nvim
+# inside a neovim :terminal, conf.d/nvim.fish tells neovim the directory and sets up the
+# claude wrapper. it lives in my nvim config (six.nvim, shell/nvim.fish), which links it
+# into conf.d, and fish sources conf.d by itself
 
 # no [N]/[I] vi mode indicator in front of the prompt, to match bash
 function fish_mode_prompt
