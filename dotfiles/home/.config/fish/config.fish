@@ -142,11 +142,16 @@ end
 # it has to be defined before fish_key_bindings is set
 function fish_user_key_bindings
     set_vim
+    # history search. the vi presets leave ctrl-r unbound in insert mode (it's redo in normal)
+    bind -M insert ctrl-r history-pager
+    # <leader>fh in normal mode, like nvim. -m insert so typing filters the list, and
+    # repaint-mode so starship redraws its prompt for insert mode
+    bind -M default -m insert space,f,h history-pager repaint-mode
 end
 if test "$__fish_active_key_bindings" = fish_vi_key_bindings
     # re-sourced (src): fish only reloads the binds when fish_key_bindings changes ,
     # and it's already set , so apply ours directly
-    set_vim
+    fish_user_key_bindings
 else
     set -g fish_key_bindings fish_vi_key_bindings
 end
