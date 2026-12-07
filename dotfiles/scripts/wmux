@@ -1,0 +1,224 @@
+#!/usr/bin/env bash
+# wmux: tmux style sessions on windows (msys2) with wezterm's multiplexer. tmux itself
+# breaks windows programs like nvim there, so aliases-msys points tmux at this.
+# sessions are wezterm workspaces in one background wezterm-mux-server. this needs the
+# wmux.lua wezterm config (from .winfiles), which does the attaching and detaching.
+# the commands behave like tmux's:
+#   wmux / wmux new               new session named with the next number (0 , 1 , ...)
+#   wmux new -s name              new session called name , error if it exists
+#   wmux a [-t name]              attach to a session that exists. without -t the last one
+#                                 used , or the newest if that's gone
+#   wmux switch -t name           from inside a session , go to another one
+#   wmux detach                   back to the shell you attached from , the session keeps running
+#   wmux ls                       list sessions
+#   wmux kill-session [-t name]   close every pane in a session (without -t the current one)
+#   wmux kill-server              stop the server and everything running in it
+#   wmux run <command>            new numbered session that runs <command> (tn , tntc , ...)
+#
+# attaching happens in the wezterm window wmux runs in: the session takes over and the
+# shell waits behind it. that works straight in a wezterm pane and in nvim's terminal
+# inside wezterm. anywhere else (another terminal) the session opens in a new window
+source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
+
+# inside a wezterm window this points at that window's own gui (or in a session , the mux
+# server). the commands below want the mux server , signal keeps it to reach the window
+window_sock=${WEZTERM_UNIX_SOCKET:-}
+unset WEZTERM_UNIX_SOCKET
+set -o pipefail
+cli=(wezterm cli --no-auto-start --prefer-mux)
+cli_start=(wezterm cli --prefer-mux)
+state=$HOME/.local/share/wezterm
+
+in_session() {
+    # panes in a session are started by the mux server
+    [[ "${WEZTERM_EXECUTABLE:-}" == *wezterm-mux-server.exe ]]
+}
+
+not_nested() {
+    # tmux won't start or attach a session from inside one
+    in_session && die "sessions should be nested with care (use wmux switch -t <name> or ctrl+b s)"
+    return 0
+}
+
+signal() {
+    # set user var $1 to "$2|<random>" for wmux.lua's user-var-changed handler. the random
+    # part makes the value change every time , or wezterm wouldn't fire. fails if there's
+    # no wezterm window to reach
+    local value seq
+    value=$(printf '%s|%s' "$2" "$RANDOM$$" | base64 | tr -d '\n')
+    seq="\033]1337;SetUserVar=$1=$value\007"
+    if [ -n "${WEZTERM_PANE:-}" ] && [ -z "${NVIM:-}" ] && [ -t 1 ]; then
+        # straight in a wezterm pane: print it , wezterm reads it from this pane
+        printf "$seq" > /dev/tty
+    elif [ -n "${WEZTERM_PANE:-}" ] && [ -n "$window_sock" ]; then
+        # in nvim's terminal (nvim keeps escape codes to itself): a helper tab in the same
+        # wezterm window prints it and closes
+        WEZTERM_UNIX_SOCKET=$window_sock wezterm cli spawn --pane-id "$WEZTERM_PANE" -- \
+            "$(cygpath -w /usr/bin/bash.exe)" -c "printf '$seq'; sleep 0.5" >/dev/null 2>&1
+    else
+        return 1
+    fi
+}
+
+open_window() {
+    # the fallback: a new window attached to session $1. started through wmi so it doesn't
+    # belong to this terminal's console , otherwise closing this terminal closes it too
+    local dir=${WEZTERM_EXECUTABLE_DIR:-}
+    if [ -z "$dir" ]; then
+        # outside wezterm: wezterm is a scoop shim , its .shim file has the real path
+        local exe
+        exe=$(sed -n 's/^path = "\(.*\)".*/\1/p' "$(dirname "$(command -v wezterm)")/wezterm.shim")
+        dir=${exe%'\'*}
+    fi
+    MSYS2_ARG_CONV_EXCL='*' wmic process call create \
+        "\"$dir\\wezterm-gui.exe\" connect unix --workspace $1" >/dev/null
+}
+
+attach() {
+    # show session $1 in this window (it exists already). WEZTERM_PANE goes along as the
+    # pane detaching comes back to , in nvim that's the pane nvim runs in , not the helper
+    signal wmux_attach "$1|${WEZTERM_PANE:-}" || open_window "$1"
+}
+
+panes() {
+    # json list of every pane in the server , fails if no server is running
+    local out
+    out=$("${cli[@]}" list --format json 2>/dev/null)
+    [[ "$out" == \[* ]] || die "no server running"
+    printf '%s\n' "$out"
+}
+
+sessions() {
+    panes | jq -r '[.[].workspace] | unique | .[]' | tr -d '\r'
+}
+
+current_session() {
+    # the session this shell is in. WEZTERM_PANE is the server's pane id in a session
+    panes | jq -r --argjson id "${WEZTERM_PANE:--1}" '.[] | select(.pane_id == $id) | .workspace' | tr -d '\r'
+}
+
+# the session plain wmux a goes to , like tmux a: the last one used (wmux.lua writes it
+# down) if it's still there , else the newest one. no sessions is an error , like tmux
+last_session() {
+    local all last
+    all=$(sessions 2>/dev/null | grep -vx local)
+    [ -n "$all" ] || die "no sessions"
+    last=$(tr -d '\r' 2>/dev/null < "$state/wmux-last")
+    if [ -n "$last" ] && grep -qxF -- "$last" <<< "$all"; then
+        echo "$last"
+    else
+        panes | jq -r '[.[] | select(.workspace != "local")] | max_by(.window_id).workspace' | tr -d '\r'
+    fi
+}
+
+take_id() {
+    # the next session number , like tmux's session ids: it counts up for every new session
+    # (named or not) and starts again at 0 once there are no sessions left
+    local all=$1 n=0
+    [ -n "$all" ] && n=$(tr -d '\r' 2>/dev/null < "$state/wmux-next")
+    [[ "$n" =~ ^[0-9]+$ ]] || n=0
+    echo $((n + 1)) > "$state/wmux-next"
+    echo "$n"
+}
+
+new_session() {
+    # make session $1 (empty: the next number) in this folder , type $2 into it if given ,
+    # then attach to it
+    local name=$1 all first= pane
+    if ! "${cli[@]}" list >/dev/null 2>&1; then
+        "${cli_start[@]}" list >/dev/null 2>&1 || die "couldn't start the wezterm mux server"
+        # a new server opens its own first window , which tmux doesn't. it goes once ours
+        # is up
+        first=$(panes | jq -r '.[0].pane_id' | tr -d '\r')
+    else
+        all=$(sessions)
+    fi
+    if [ -n "$name" ]; then
+        # wezterm's own windows use the workspace local , a session with that name gets
+        # mixed into them
+        [ "$name" = local ] && die "local is reserved (wezterm's own windows use it)"
+        grep -qxF -- "$name" <<< "$all" && die "duplicate session: $name"
+        take_id "$all" >/dev/null
+    else
+        name=$(take_id "$all")
+        while grep -qxF -- "$name" <<< "$all"; do name=$(take_id "$all"); done
+    fi
+    pane=$("${cli[@]}" spawn --new-window --workspace "$name" --cwd "$(cygpath -w "$PWD")" | tr -d '\r')
+    [ -n "$pane" ] || die "couldn't make a session"
+    [ -n "$first" ] && "${cli[@]}" kill-pane --pane-id "$first"
+    [ -n "$2" ] && "${cli[@]}" send-text --no-paste --pane-id "$pane" "$2"$'\r'
+    attach "$name"
+}
+
+# the session name after -t / -s , other tmux flags are ignored
+name_from() {
+    local flag=$1
+    shift
+    while [ $# -gt 0 ]; do
+        [ "$1" = "$flag" ] && { echo "$2"; return; }
+        shift
+    done
+}
+
+cmd=$1
+[ $# -gt 0 ] && shift
+case "$cmd" in
+    "" | new | new-session)
+        not_nested
+        new_session "$(name_from -s "$@")"
+        ;;
+    a | at | attach | attach-session)
+        not_nested
+        name=$(name_from -t "$@")
+        if [ -n "$name" ]; then
+            [ "$name" != local ] && sessions 2>/dev/null | grep -qxF -- "$name" || die "can't find session: $name"
+        else
+            name=$(last_session) || exit 1
+        fi
+        attach "$name"
+        ;;
+    switch | switch-client)
+        in_session || die "no current client"
+        name=$(name_from -t "$@")
+        [ -n "$name" ] || die "usage: wmux switch -t <name>"
+        sessions | grep -qxF -- "$name" || die "can't find session: $name"
+        attach "$name"
+        ;;
+    detach | detach-client)
+        in_session || die "no current client"
+        signal wmux_detach x || die "can't reach the wezterm window"
+        ;;
+    ls | list-sessions)
+        # tmux's windows are wezterm's tabs
+        out=$(panes | jq -r 'group_by(.workspace)[] | "\(.[0].workspace): \([.[].tab_id] | unique | length) windows"' | tr -d '\r')
+        [ -n "$out" ] || die "no server running"
+        echo "$out"
+        ;;
+    kill-session)
+        name=$(name_from -t "$@")
+        if [ -z "$name" ]; then
+            if in_session; then
+                name=$(current_session)
+            else
+                name=$(last_session) || exit 1
+            fi
+        fi
+        ids=$(panes | jq -r --arg ws "$name" '.[] | select(.workspace == $ws) | .pane_id' | tr -d '\r')
+        [ -n "$ids" ] || die "can't find session: $name"
+        for id in $ids; do
+            "${cli[@]}" kill-pane --pane-id "$id"
+        done
+        ;;
+    kill-server)
+        # /T takes the shells running in it down too
+        taskkill //F //T //IM wezterm-mux-server.exe >/dev/null 2>&1 || die "no server running"
+        ;;
+    run)
+        # like tmux new-session \; send-keys "cmd" C-m , for tn , tntc and the rest
+        [ $# -gt 0 ] || die "usage: wmux run <command>"
+        new_session "" "$*"
+        ;;
+    *)
+        die "wmux doesn't do $cmd (only new , a , switch , detach , ls , kill-session , kill-server and run)"
+        ;;
+esac
