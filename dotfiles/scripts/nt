@@ -14,6 +14,13 @@
 
 name=$(basename -- "$0")
 
+title_nvim() {
+    # the title is still what the shell set for the command (ntc , tntc , ...) , but the
+    # program is nvim , and that's what tab titles should show (wmux's 0:nvim). not inside
+    # nvim's terminal: on msys2 its console layer can print the title code as text
+    [ -t 1 ] && [ -z "${NVIM:-}" ] && printf '\033]0;nvim\007'
+}
+
 case $name in
     t?*)
         # tmux in front: type the rest of the name into a tmux shell
@@ -23,7 +30,7 @@ case $name in
         tmux_run "$rest $*"
         exit
         ;;
-    nt)   exec nvim -c 'terminal' -c 'startinsert' "$@" ;;
+    nt)   title_nvim; exec nvim -c 'terminal' -c 'startinsert' "$@" ;;
     ntc)  cmd='claude' ;;
     ntcc) cmd='claude --continue' ;;
     ntcr) cmd='claude --resume' ;;
@@ -34,6 +41,7 @@ case $name in
 esac
 
 # open a terminal and type cmd into it , so the shell stays when claude quits
+title_nvim
 exec nvim -c 'terminal' \
      -c "call chansend(b:terminal_job_id, \"$cmd\\r\")" \
      -c 'startinsert' "$@"
