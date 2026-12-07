@@ -34,9 +34,12 @@ venv_bin() {
 tmux_run() {
     # start tmux and type $1 into its shell, so shell setup (aliases, venvs) applies and
     # you land back in a tmux shell afterwards. if already in tmux, just run it here
-    # instead of nesting
-    if [ -n "${TMUX:-}" ]; then
+    # instead of nesting. on msys2 tmux breaks windows programs like nvim , so it's a wmux
+    # session there (wezterm's multiplexer , see the wmux script)
+    if [ -n "${TMUX:-}" ] || [[ "${WEZTERM_EXECUTABLE:-}" == *wezterm-mux-server.exe ]]; then
         eval "$1"
+    elif [[ "$(uname -s)" == MSYS* || "$(uname -s)" == MINGW* ]]; then
+        exec wmux run "$1"
     else
         exec tmux new-session \; send-keys "$1" C-m
     fi
