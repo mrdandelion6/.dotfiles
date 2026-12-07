@@ -5,3 +5,7 @@
 # windows has no sudo , gsudo (from scoop) elevates instead. quote commands that
 # use pipes or variables so the elevated shell runs them: sudo "cat /etc/hosts | grep foo"
 alias sudo='gsudo'
+
+# tmux breaks windows programs like nvim on msys2 , wmux gives tmux style sessions with
+# wezterm's multiplexer instead (tmux a , tmux new -s , tmux ls , tmux kill-session / kill-server)
+alias tmux='wmux'
