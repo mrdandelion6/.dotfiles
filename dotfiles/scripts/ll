@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
 # ll: long listing with eza. octal permissions , short dates , git status , folders first.
 # gitignored files are hidden. ll -a (or --all) shows them too
-# usage: ll [-a] [eza args / paths...]
+# dates only by default. ll -t (or --time) adds the time
+# usage: ll [-a] [-t] [eza args / paths...]
 
 ignore=(--git-ignore)
+time=(--time-style="+%y/%m/%d")
 args=()
 for arg in "$@"; do
     if [ "$arg" = "-a" ] || [ "$arg" = "--all" ]; then
         ignore=()
+    elif [ "$arg" = "-t" ] || [ "$arg" = "--time" ]; then
+        time=(--time-style="+%y/%m/%d %H:%M")
     else
         args+=("$arg")
     fi
 done
 
 exec eza -la --no-user --no-permissions --octal-permissions --no-filesize \
-    --time-style="+%y/%m/%d %H:%M" --icons=auto --group-directories-first --git \
+    "${time[@]}" --icons=auto --group-directories-first --git \
     "${ignore[@]}" "${args[@]}"
