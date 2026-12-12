@@ -66,6 +66,100 @@ config.launch_menu = {
 config.freetype_load_flags = 'NO_HINTING'
 config.max_fps = 144
 
+-- LIGHT MODE ---------------------------------------------------------------------
+-- ctrl+shift+o switches the window between dark mode (the normal black background)
+-- and light mode (white). it also switches every nvim running in the window's panes,
+-- tmux panes included, to its light / dark theme (lua/core/theme/switch.lua in the
+-- nvim config), and claude code's theme (see set_claude_theme below).
+
+-- white background with black text
+local white_colors = {
+  background = '#ffffff',
+  foreground = '#000000',
+  cursor_bg = '#000000',
+  cursor_fg = '#ffffff',
+  cursor_border = '#000000',
+  selection_bg = '#c0c0c0',
+  selection_fg = '#000000',
+  -- the bar at the top (tabs and window buttons): light gray, the current tab white
+  tab_bar = {
+    background = '#e6e6e9',
+    active_tab = { bg_color = '#ffffff', fg_color = '#000000' },
+    inactive_tab = { bg_color = '#e6e6e9', fg_color = '#555555' },
+    inactive_tab_hover = { bg_color = '#d5d8e0', fg_color = '#000000' },
+    new_tab = { bg_color = '#e6e6e9', fg_color = '#000000' },
+    new_tab_hover = { bg_color = '#d5d8e0', fg_color = '#000000' },
+  },
+}
+
+-- finds the nvims under the given ttys and tells each one to switch to $1 ('light' or
+-- 'dark') through its server socket ($XDG_RUNTIME_DIR/nvim.<pid>.0). a tty running a
+-- tmux client counts every pane of the session it shows, since tmux's panes aren't
+-- children of the client
+local nvim_theme_script = [=[
+mode=$1
+shift
+runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+roots=()
+for tty in "$@"; do
+  roots+=($(ps -t "${tty#/dev/}" -o pid= 2>/dev/null))
+  if session=$(tmux display-message -p -c "$tty" '#{session_id}' 2>/dev/null) && [ -n "$session" ]; then
+    roots+=($(tmux list-panes -s -t "$session" -F '#{pane_pid}'))
+  fi
+done
+[ ${#roots[@]} -eq 0 ] && exit 0
+# every process under one of the roots
+pids=$(ps -e -o pid=,ppid= | awk -v roots="${roots[*]}" '
+  BEGIN { n = split(roots, r, " "); for (i = 1; i <= n; i++) want[r[i]] = 1 }
+  { parent[$1] = $2 }
+  END { for (p in parent) { q = p; while (q > 1) { if (q in want) { print p; break }; q = parent[q] } } }')
+for pid in $pids; do
+  socket="$runtime/nvim.$pid.0"
+  if [ -S "$socket" ]; then
+    nvim --server "$socket" --remote-expr "luaeval(\"require('core.theme.switch').set(_A)\", '$mode')" >/dev/null 2>&1 &
+  fi
+done
+wait
+]=]
+
+local function set_nvim_theme(window, mode)
+  local args = { 'bash', '-c', nvim_theme_script, 'nvim-theme', mode }
+  for _, tab in ipairs(window:mux_window():tabs()) do
+    for _, pane in ipairs(tab:panes()) do
+      local tty = pane:get_tty_name()
+      if tty then
+        table.insert(args, tty)
+      end
+    end
+  end
+  wezterm.background_child_process(args)
+end
+
+-- claude code's theme, a custom one (~/.claude/themes/wezterm.json, picked in
+-- ~/.claude/settings.json as custom:wezterm) that this rewrites on every switch.
+-- claude reloads the file when it changes, so every claude follows the last switch.
+-- dark mode is claude's own dark theme. LIGHT MODE is its light theme, with the
+-- background behind your sent messages set to the terminal's white so it blends in
+local claude_theme_dir = wezterm.home_dir .. '/.claude/themes'
+local claude_themes = {
+  dark = '{ "name": "WezTerm (follows ctrl+shift+o)", "base": "dark" }\n',
+  light = '{ "name": "WezTerm (follows ctrl+shift+o)", "base": "light", '
+    .. '"overrides": { "userMessageBackground": "#ffffff" } }\n',
+}
+
+local function set_claude_theme(mode)
+  local file = io.open(claude_theme_dir .. '/wezterm.json', 'w')
+  if not file then
+    return -- no ~/.claude/themes, claude isn't set up here
+  end
+  file:write(claude_themes[mode])
+  file:close()
+end
+
+local function is_light(window)
+  return (window:get_config_overrides() or {}).colors ~= nil
+end
+
 config.keys = {
   {
     key = 'Enter',
@@ -77,6 +171,19 @@ config.keys = {
       overrides.window_decorations = going_fullscreen and 'NONE' or 'INTEGRATED_BUTTONS | RESIZE'
       window:set_config_overrides(overrides)
       window:toggle_fullscreen()
+    end),
+  },
+  {
+    -- toggle light / dark mode (white or black background, and the nvims in the window)
+    key = 'O',
+    mods = 'CTRL|SHIFT',
+    action = wezterm.action_callback(function(window, _)
+      local light = not is_light(window)
+      local overrides = window:get_config_overrides() or {}
+      overrides.colors = light and white_colors or nil
+      window:set_config_overrides(overrides)
+      set_nvim_theme(window, light and 'light' or 'dark')
+      set_claude_theme(light and 'light' or 'dark')
     end),
   },
 }
