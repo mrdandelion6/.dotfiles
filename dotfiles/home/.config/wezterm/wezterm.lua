@@ -97,6 +97,33 @@ local white_colors = {
 
 local dark_colors = config.colors
 
+-- dark mode while see-through (ctrl+shift+b): the top bar matches the terminal's
+-- black and its titles are bright, the default dim titles are hard to read on
+-- what shows through
+local dark_see_through_colors = {
+  cursor_bg = dark_colors.cursor_bg,
+  cursor_fg = dark_colors.cursor_fg,
+  cursor_border = dark_colors.cursor_border,
+  -- clear backgrounds, so only the see-through layer shows and the bar matches the
+  -- terminal exactly (a black one would stack on the layer and look darker)
+  tab_bar = {
+    background = 'rgba(0,0,0,0)',
+    active_tab = { bg_color = 'rgba(0,0,0,0)', fg_color = '#ffffff' },
+    inactive_tab = { bg_color = 'rgba(0,0,0,0)', fg_color = '#c8c8c8' },
+    inactive_tab_hover = { bg_color = '#202020', fg_color = '#ffffff' },
+    new_tab = { bg_color = 'rgba(0,0,0,0)', fg_color = '#e8e9eb' },
+    new_tab_hover = { bg_color = '#202020', fg_color = '#ffffff' },
+  },
+}
+
+-- the colors for a mode, see-through or not
+local function colors_for(mode, transparent)
+  if mode == 'light' then
+    return white_colors
+  end
+  return transparent and dark_see_through_colors or dark_colors
+end
+
 -- the saved mode, 'light' or 'dark'
 local mode_file = wezterm.home_dir .. '/.local/state/wezterm-mode'
 
@@ -123,12 +150,11 @@ if saved_mode() == 'light' then
   config.colors = white_colors
 end
 
--- finds the nvims under the given ttys and tells each one to switch to $1 ('light' or
--- 'dark') through its server socket ($XDG_RUNTIME_DIR/nvim.<pid>.0). a tty running a
--- tmux client counts every pane of the session it shows, since tmux's panes aren't
--- children of the client
-local nvim_theme_script = [=[
-mode=$1
+-- finds the nvims under the given ttys and runs the lua in $1 in each one, through its
+-- server socket ($XDG_RUNTIME_DIR/nvim.<pid>.0). a tty running a tmux client counts
+-- every pane of the session it shows, since tmux's panes aren't children of the client
+local nvim_lua_script = [=[
+lua=$1
 shift
 runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 roots=()
@@ -147,14 +173,15 @@ pids=$(ps -e -o pid=,ppid= | awk -v roots="${roots[*]}" '
 for pid in $pids; do
   socket="$runtime/nvim.$pid.0"
   if [ -S "$socket" ]; then
-    nvim --server "$socket" --remote-expr "luaeval(\"require('core.theme.switch').set(_A)\", '$mode')" >/dev/null 2>&1 &
+    nvim --server "$socket" --remote-expr "luaeval(\"$lua\")" >/dev/null 2>&1 &
   fi
 done
 wait
 ]=]
 
-local function set_nvim_theme(windows, mode)
-  local args = { 'bash', '-c', nvim_theme_script, 'nvim-theme', mode }
+-- runs `lua` (no double quotes) in every nvim in the given wezterm windows
+local function run_in_nvims(windows, lua)
+  local args = { 'bash', '-c', nvim_lua_script, 'nvim-lua', lua }
   for _, window in ipairs(windows) do
     for _, tab in ipairs(window:mux_window():tabs()) do
       for _, pane in ipairs(tab:panes()) do
@@ -171,11 +198,12 @@ end
 -- claude code's theme, a custom one (~/.claude/themes/wezterm.json, picked in
 -- ~/.claude/settings.json as custom:wezterm) that this rewrites on every switch.
 -- claude reloads the file when it changes, so every claude follows the last switch.
--- dark mode is claude's own dark theme. LIGHT MODE is its light theme, with the
--- background behind your sent messages set to the terminal's white so it blends in
+-- dark and light mode are claude's own dark and light themes, with the background
+-- behind your sent messages set to the terminal's black / white so it blends in
 local claude_theme_dir = wezterm.home_dir .. '/.claude/themes'
 local claude_themes = {
-  dark = '{ "name": "WezTerm (follows ctrl+shift+o)", "base": "dark" }\n',
+  dark = '{ "name": "WezTerm (follows ctrl+shift+o)", "base": "dark", '
+    .. '"overrides": { "userMessageBackground": "#000000" } }\n',
   light = '{ "name": "WezTerm (follows ctrl+shift+o)", "base": "light", '
     .. '"overrides": { "userMessageBackground": "#ffffff" } }\n',
 }
@@ -190,7 +218,15 @@ local function set_claude_theme(mode)
 end
 
 local function is_transparent(window)
-  return (window:get_config_overrides() or {}).window_background_opacity ~= nil
+  return (window:get_config_overrides() or {}).background ~= nil
+end
+
+-- the see-through background: one 80% layer of the mode's color over the whole window.
+-- unlike window_background_opacity it covers the top bar too, which otherwise only
+-- gets text_background_opacity and looks much lighter than the terminal
+local function see_through_background(mode)
+  local color = mode == 'light' and '#ffffff' or '#000000'
+  return { { source = { Color = color }, width = '100%', height = '100%', opacity = 0.8 } }
 end
 
 config.keys = {
@@ -216,10 +252,12 @@ config.keys = {
       local windows = wezterm.gui.gui_windows()
       for _, window in ipairs(windows) do
         local overrides = window:get_config_overrides() or {}
-        overrides.colors = mode == 'light' and white_colors or dark_colors
+        local transparent = is_transparent(window)
+        overrides.colors = colors_for(mode, transparent)
+        overrides.background = transparent and see_through_background(mode) or nil
         window:set_config_overrides(overrides)
       end
-      set_nvim_theme(windows, mode)
+      run_in_nvims(windows, string.format("require('core.theme.switch').set('%s')", mode))
       set_claude_theme(mode)
     end),
   },
@@ -230,9 +268,18 @@ config.keys = {
     action = wezterm.action_callback(function(window, _)
       local transparent = not is_transparent(window)
       local overrides = window:get_config_overrides() or {}
-      overrides.window_background_opacity = transparent and 0.8 or nil
+      overrides.background = transparent and see_through_background(saved_mode()) or nil
+      overrides.window_background_opacity = nil -- left on by an older version
+      -- text with its own background color (claude's sent messages, nvim's statusline
+      -- and selections ...) is drawn on top of the see-through window, so the two
+      -- stack: 0.25 on top of 0.8 comes out about 85% solid, a faint box. it's solid
+      -- otherwise (about 96% with 0.8 on 0.8)
+      overrides.text_background_opacity = transparent and 0.25 or nil
       overrides.kde_window_background_blur = nil -- clears blur left on by an older version
+      overrides.colors = colors_for(saved_mode(), transparent)
       window:set_config_overrides(overrides)
+      -- nvim's statusline drops its triangles while see-through, they can't fade
+      run_in_nvims({ window }, string.format("require('core.theme.switch').set_transparent(%s)", transparent))
     end),
   },
 }
