@@ -71,6 +71,7 @@ config.max_fps = 144
 -- and light mode (white). it also switches every nvim running in the window's panes,
 -- tmux panes included, to its light / dark theme (lua/core/theme/switch.lua in the
 -- nvim config), and claude code's theme (see set_claude_theme below).
+-- ctrl+shift+b makes the background see-through (no blur), in either mode.
 
 -- white background with black text
 local white_colors = {
@@ -160,6 +161,10 @@ local function is_light(window)
   return (window:get_config_overrides() or {}).colors ~= nil
 end
 
+local function is_transparent(window)
+  return (window:get_config_overrides() or {}).window_background_opacity ~= nil
+end
+
 config.keys = {
   {
     key = 'Enter',
@@ -184,6 +189,18 @@ config.keys = {
       window:set_config_overrides(overrides)
       set_nvim_theme(window, light and 'light' or 'dark')
       set_claude_theme(light and 'light' or 'dark')
+    end),
+  },
+  {
+    -- toggle see-through background
+    key = 'B',
+    mods = 'CTRL|SHIFT',
+    action = wezterm.action_callback(function(window, _)
+      local transparent = not is_transparent(window)
+      local overrides = window:get_config_overrides() or {}
+      overrides.window_background_opacity = transparent and 0.8 or nil
+      overrides.kde_window_background_blur = nil -- clears blur left on by an older version
+      window:set_config_overrides(overrides)
     end),
   },
 }
