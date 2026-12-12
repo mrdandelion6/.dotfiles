@@ -67,10 +67,12 @@ config.freetype_load_flags = 'NO_HINTING'
 config.max_fps = 144
 
 -- LIGHT MODE ---------------------------------------------------------------------
--- ctrl+shift+o switches the window between dark mode (the normal black background)
--- and light mode (white). it also switches every nvim running in the window's panes,
--- tmux panes included, to its light / dark theme (lua/core/theme/switch.lua in the
--- nvim config), and claude code's theme (see set_claude_theme below).
+-- ctrl+shift+o switches between dark mode (the normal black background) and light
+-- mode (white), in every wezterm window at once. it also switches every nvim running
+-- in them, tmux panes included, to its light / dark theme (lua/core/theme/switch.lua
+-- in the nvim config), and claude code's theme (see set_claude_theme below). the mode
+-- is saved, so wezterm starts in the last one and stays in step with nvim and claude
+-- (tmux keeps those running when wezterm restarts).
 -- ctrl+shift+b makes the background see-through (no blur), in either mode.
 
 -- white background with black text
@@ -92,6 +94,34 @@ local white_colors = {
     new_tab_hover = { bg_color = '#d5d8e0', fg_color = '#000000' },
   },
 }
+
+local dark_colors = config.colors
+
+-- the saved mode, 'light' or 'dark'
+local mode_file = wezterm.home_dir .. '/.local/state/wezterm-mode'
+
+local function saved_mode()
+  local file = io.open(mode_file, 'r')
+  if not file then
+    return 'dark'
+  end
+  local mode = file:read '*l'
+  file:close()
+  return mode == 'light' and 'light' or 'dark'
+end
+
+local function save_mode(mode)
+  local file = io.open(mode_file, 'w')
+  if file then
+    file:write(mode .. '\n')
+    file:close()
+  end
+end
+
+-- start in the saved mode
+if saved_mode() == 'light' then
+  config.colors = white_colors
+end
 
 -- finds the nvims under the given ttys and tells each one to switch to $1 ('light' or
 -- 'dark') through its server socket ($XDG_RUNTIME_DIR/nvim.<pid>.0). a tty running a
@@ -123,13 +153,15 @@ done
 wait
 ]=]
 
-local function set_nvim_theme(window, mode)
+local function set_nvim_theme(windows, mode)
   local args = { 'bash', '-c', nvim_theme_script, 'nvim-theme', mode }
-  for _, tab in ipairs(window:mux_window():tabs()) do
-    for _, pane in ipairs(tab:panes()) do
-      local tty = pane:get_tty_name()
-      if tty then
-        table.insert(args, tty)
+  for _, window in ipairs(windows) do
+    for _, tab in ipairs(window:mux_window():tabs()) do
+      for _, pane in ipairs(tab:panes()) do
+        local tty = pane:get_tty_name()
+        if tty then
+          table.insert(args, tty)
+        end
       end
     end
   end
@@ -157,10 +189,6 @@ local function set_claude_theme(mode)
   file:close()
 end
 
-local function is_light(window)
-  return (window:get_config_overrides() or {}).colors ~= nil
-end
-
 local function is_transparent(window)
   return (window:get_config_overrides() or {}).window_background_opacity ~= nil
 end
@@ -179,16 +207,20 @@ config.keys = {
     end),
   },
   {
-    -- toggle light / dark mode (white or black background, and the nvims in the window)
+    -- toggle light / dark mode everywhere: every wezterm window, the nvims in them, claude
     key = 'O',
     mods = 'CTRL|SHIFT',
-    action = wezterm.action_callback(function(window, _)
-      local light = not is_light(window)
-      local overrides = window:get_config_overrides() or {}
-      overrides.colors = light and white_colors or nil
-      window:set_config_overrides(overrides)
-      set_nvim_theme(window, light and 'light' or 'dark')
-      set_claude_theme(light and 'light' or 'dark')
+    action = wezterm.action_callback(function(_, _)
+      local mode = saved_mode() == 'light' and 'dark' or 'light'
+      save_mode(mode)
+      local windows = wezterm.gui.gui_windows()
+      for _, window in ipairs(windows) do
+        local overrides = window:get_config_overrides() or {}
+        overrides.colors = mode == 'light' and white_colors or dark_colors
+        window:set_config_overrides(overrides)
+      end
+      set_nvim_theme(windows, mode)
+      set_claude_theme(mode)
     end),
   },
   {
