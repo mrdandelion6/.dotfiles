@@ -32,7 +32,11 @@ config.window_padding = {
   bottom = 8,
 }
 
-config.font = wezterm.font('3270 Nerd Font', { weight = 400 })
+config.font_dirs = { wezterm.home_dir .. '/.local/share/fonts' }
+config.font = wezterm.font_with_fallback {
+  { family = '3270 Nerd Font', weight = 400 },
+  'SixNvimIcons',
+}
 config.font_size = 13.0
 config.font_rasterizer = 'FreeType'
 config.freetype_render_target = 'HorizontalLcd'
