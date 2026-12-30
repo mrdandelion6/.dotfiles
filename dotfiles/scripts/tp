@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# tp: fuzzy find a tmux session and open it. type to filter by name , what's running or
+# folder , enter opens it in this window (or switches to it when you're already in tmux) ,
+# esc quits. the most recently used session is on top and the right side shows its screen.
+# usage: tp [starting search text]
+source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
+
+command -v fzf >/dev/null || die "tp needs fzf"
+
+tab=$'\t'
+sessions=$(tmux list-sessions -F "#{session_activity}${tab}#{session_name}${tab}#{?session_attached,open,-}${tab}#{pane_title}${tab}#{b:pane_current_path}" 2>/dev/null |
+    sort -rn | cut -f2-)
+
+if [ -z "$sessions" ]; then
+    echo "no tmux sessions running"
+    [ -n "${TP_WINDOW:-}" ] && sleep 2
+    exit 1
+fi
+
+# the first column keeps the exact name , the rest is the same row lined up for reading
+pick=$(paste <(cut -f1 <<<"$sessions") <(column -t -s "$tab" <<<"$sessions") |
+    fzf --delimiter "$tab" --with-nth 2 --query "$*" --reverse --prompt 'tmux> ' \
+        --preview 'tmux capture-pane -ep -t ={1}:' --preview-window 'right,55%,follow') || exit 0
+name=${pick%%"$tab"*}
+
+if [ -n "${TMUX:-}" ]; then
+    exec tmux switch-client -t "=$name"
+else
+    exec tmux attach-session -t "=$name"
+fi
